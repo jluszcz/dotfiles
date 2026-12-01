@@ -37,13 +37,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
+      # The hook virtualenvs point at the interpreter that built them, so the
+      # key carries it: a runner image with a different Python would otherwise
+      # restore broken environments on every run without ever saving fixed ones.
+      - name: Find Python
+        id: python
+        run: echo "version=$("$(uv python find)" --version)" >> "$GITHUB_OUTPUT"
+
       - name: Cache pre-commit environments
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
-          restore-keys: |
-            pre-commit-
+          key: pre-commit-${{ steps.python.outputs.version }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       - name: Lint
-        run: uvx pre-commit run --all-files --show-diff-on-failure
+        run: uvx pre-commit run --all-files --show-diff-on-failure --color=always
