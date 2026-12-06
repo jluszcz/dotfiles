@@ -192,7 +192,13 @@ if [ -f "{{ .chezmoi.homeDir }}/.cargo/env" ]; then
             rc=${pipestatus[1]}
             if [ "$rc" -eq 0 ] && grep -q 'updated -' "$tmp"; then
                 rust-reminder
-                cargo install-update -a
+                # cargo-update comes from the Brewfile, which a fresh machine
+                # may not have bundled yet
+                if command -v cargo-install-update >/dev/null; then
+                    cargo install-update -a
+                else
+                    echo "cargo-update not installed; skipping tool upgrades (run 'brew bundle')" >&2
+                fi
                 cargo sweep --installed --recursive "{{ .chezmoi.homeDir }}/Documents/Programs"
             fi
             rm -f "$tmp"
