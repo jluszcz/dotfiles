@@ -180,9 +180,10 @@ if [ -f "{{ .chezmoi.homeDir }}/.cargo/env" ]; then
     {{- if eq .chezmoi.os "darwin" }}
     # Wrap rustup so a successful `rustup update` that actually installs a new
     # toolchain offers to schedule an "Update Rust" reminder for the next release
-    # (see ~/.bin/rust-reminder) and sweeps build artifacts left by the replaced
-    # toolchain, which no installed rustc can reuse. Nothing happens when the
-    # toolchain is unchanged.
+    # (see ~/.bin/rust-reminder), upgrades `cargo install`ed tools, which rustup
+    # never touches, and sweeps build artifacts left by the replaced toolchain,
+    # which no installed rustc can reuse. Nothing happens when the toolchain is
+    # unchanged.
     rustup() {
         if [ "${1:-}" = "update" ]; then
             local tmp rc
@@ -191,7 +192,18 @@ if [ -f "{{ .chezmoi.homeDir }}/.cargo/env" ]; then
             rc=${pipestatus[1]}
             if [ "$rc" -eq 0 ] && grep -q 'updated -' "$tmp"; then
                 rust-reminder
-                cargo sweep --installed --recursive "{{ .chezmoi.homeDir }}/Documents/Programs"
+                # cargo-update and cargo-sweep come from the Brewfile, which a
+                # fresh machine may not have bundled yet
+                if command -v cargo-install-update >/dev/null; then
+                    cargo install-update -a
+                else
+                    echo "cargo-update not installed; skipping tool upgrades (run 'brew bundle')" >&2
+                fi
+                if command -v cargo-sweep >/dev/null; then
+                    cargo sweep --installed --recursive "{{ .chezmoi.homeDir }}/Documents/Programs"
+                else
+                    echo "cargo-sweep not installed; skipping build cleanup (run 'brew bundle')" >&2
+                fi
             fi
             rm -f "$tmp"
             return "$rc"
