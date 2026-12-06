@@ -42,8 +42,11 @@ Guard OS-specific blocks with `{{- if eq .chezmoi.os "darwin" }}...{{- end }}`.
   project `.env` files and ListOfLists-rs' `buckets/generator/` links (macOS only), and the oh-my-zsh theme. These
   stay scripted because they depend on whether the app or project clone exists, which a `symlink_` entry would
   create instead
-- `run_once_before_rustup.sh.tmpl` — installs rustup (and sccache on Linux) before the Brewfile's `cargo` entries
-  need it; `run_onchange_brew.sh.tmpl` sources `~/.cargo/env` because rustup is installed with `--no-modify-path`
+- `run_once_before_rustup.sh.tmpl` — installs rustup, the extra toolchain components (rust-analyzer, rust-src,
+  llvm-tools), the Linux cross-compile targets on macOS, and sccache on Linux, before the Brewfile's `cargo`
+  entries need them; `run_onchange_brew.sh.tmpl` sources `~/.cargo/env` because rustup is installed with
+  `--no-modify-path`. The `rustup` wrapper in `dot_zshrc.tmpl` runs `cargo install-update -a` (from the Brewfile's
+  `cargo-update`) after each new toolchain, since `rustup update` never upgrades `cargo install`ed tools
 - `run_after_git-secrets.sh.tmpl` — populates `~/.git-templates/git-secrets`, the `init.templateDir` in
   `dot_gitconfig.tmpl`, once git-secrets is installed
 - `.chezmoiexternal.toml.tmpl` — clones oh-my-zsh as a `git-repo` external and pulls it weekly (not on Synology)
