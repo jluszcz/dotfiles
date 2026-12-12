@@ -42,6 +42,9 @@ Guard OS-specific blocks with `{{- if eq .chezmoi.os "darwin" }}...{{- end }}`.
   project `.env` files and ListOfLists-rs' `buckets/generator/` links (macOS only), and the oh-my-zsh theme. These
   stay scripted because they depend on whether the app or project clone exists, which a `symlink_` entry would
   create instead
+- `run_hosts.sh.tmpl` — pins the NAS's DDNS name (`jluszcz.synology.me`, which its Let's Encrypt certificate covers)
+  to its LAN address in `/etc/hosts` on macOS. The name resolves publicly to the WAN address, where DSM isn't
+  exposed, and the TP-Link router has no local DNS records. It only calls `sudo` when the entry is missing or stale
 - `run_once_before_rustup.sh.tmpl` — installs rustup, the extra toolchain components (rust-analyzer, rust-src,
   llvm-tools), the Linux cross-compile targets on macOS, and sccache on Linux, before the Brewfile's `cargo`
   entries need them; `run_onchange_brew.sh.tmpl` sources `~/.cargo/env` because rustup is installed with
