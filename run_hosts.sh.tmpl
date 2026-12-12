@@ -1,0 +1,26 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env sh
+
+set -eu
+
+# The NAS's certificate is for its DDNS name, which resolves publicly to the
+# WAN address where DSM isn't exposed. The router has no local DNS records, so
+# pin the name to the NAS's LAN address here instead.
+NAS_NAME=jluszcz.synology.me
+NAS_IP=192.168.0.100
+HOSTS=/etc/hosts
+
+# Checked first so sudo only prompts when the entry is missing or stale.
+if ! grep -qxF "$NAS_IP $NAS_NAME" "$HOSTS"; then
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    # grep exits 1 when every line matched, which is fine; 2 means it couldn't
+    # read the file, and continuing would replace /etc/hosts with one line.
+    grep -vE "[[:space:]]$(echo "$NAS_NAME" | sed 's/\./\\./g')([[:space:]]|$)" "$HOSTS" > "$tmp" || [ $? -eq 1 ]
+    echo "$NAS_IP $NAS_NAME" >> "$tmp"
+    # cp onto the existing file keeps its root ownership and mode.
+    sudo cp "$tmp" "$HOSTS"
+    sudo dscacheutil -flushcache
+    sudo killall -HUP mDNSResponder
+fi
+{{- end }}
