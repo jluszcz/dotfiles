@@ -42,6 +42,12 @@ any real file or folder sitting where a link would go — chezmoi would otherwis
   `Ghostty.app/Contents/Resources/terminfo/78/` when Ghostty's terminfo changes; the `+ssh-cache` entry that
   silences Ghostty's install attempts also stops it installing a newer one.
 
+- **Roles Anywhere certificate**: the finance apps back up through a two-year certificate whose key lives only
+  in the login keychain, non-extractable; its CA lives only in the 1Password item "Roles Anywhere CA". Renew it by
+  re-running `roles-anywhere-cert` before it expires; backups fail with `AccessDenied` after. A Homebrew upgrade
+  of `rolesanywhere-credential-helper` changes the binary the keychain trusts, so the next backup asks once to
+  "Always Allow".
+
 ## Shells
 
 Interactive shells are zsh everywhere except the Synology NAS, which logs in under POSIX `sh`;

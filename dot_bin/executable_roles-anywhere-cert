@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Issues this Mac's IAM Roles Anywhere certificate, signed by the CA kept in
+# 1Password, and imports it into the login keychain with a non-extractable key.
+# The finance apps' AWS profiles use it through aws_signing_helper to back up
+# unattended without static keys. Creates the CA on first run. Run it again
+# before the certificate expires; it replaces the old one.
+
+CN="finance-backup"
+CA_ITEM="Roles Anywhere CA"
+VAULT="Personal"
+CERT_DAYS=730
+CA_DAYS=3650
+KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
+HELPER="$(brew --prefix)/bin/aws_signing_helper"
+
+if [ ! -x "$HELPER" ]; then
+  echo "aws_signing_helper not found; run: brew install rolesanywhere-credential-helper" >&2
+  exit 1
+fi
+
+umask 077
+WORK=$(mktemp -d)
+cleanup() {
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+if op item get "$CA_ITEM" --vault "$VAULT" >/dev/null 2>&1; then
+  op read --out-file "$WORK/ca.key" "op://$VAULT/$CA_ITEM/ca/key" >/dev/null
+  op read --out-file "$WORK/ca.pem" "op://$VAULT/$CA_ITEM/ca/pem" >/dev/null
+else
+  echo "Creating the CA in 1Password item \"$CA_ITEM\""
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/ca.key"
+  openssl req -x509 -new -key "$WORK/ca.key" -days "$CA_DAYS" -sha256 \
+    -subj "/CN=Roles Anywhere CA" \
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -out "$WORK/ca.pem"
+  op item create --category "Secure Note" --vault "$VAULT" --title "$CA_ITEM" \
+    "ca.key[file]=$WORK/ca.key" "ca.pem[file]=$WORK/ca.pem" >/dev/null
+  # The dot is a section separator: these become ca/key and ca/pem.
+fi
+
+# Roles Anywhere wants an end-entity certificate for signing, not another CA.
+cat >"$WORK/ext.cnf" <<EXT
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=clientAuth
+EXT
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/cert.key"
+openssl req -new -key "$WORK/cert.key" -subj "/CN=$CN" -out "$WORK/cert.csr"
+openssl x509 -req -in "$WORK/cert.csr" -CA "$WORK/ca.pem" -CAkey "$WORK/ca.key" \
+  -set_serial "0x$(openssl rand -hex 16)" -days "$CERT_DAYS" -sha256 \
+  -extfile "$WORK/ext.cnf" -out "$WORK/cert.pem"
+
+# macOS `security` can't read OpenSSL's default PKCS#12 encryption, hence the
+# legacy algorithms. The password only protects this file for the next command.
+P12_PASS=$(openssl rand -hex 16)
+openssl pkcs12 -export -inkey "$WORK/cert.key" -in "$WORK/cert.pem" -name "$CN" \
+  -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
+  -passout "pass:$P12_PASS" -out "$WORK/cert.p12"
+
+# A second identity with the same subject would make the helper's selector
+# ambiguous.
+while security find-certificate -c "$CN" "$KEYCHAIN" >/dev/null 2>&1; do
+  security delete-identity -c "$CN" "$KEYCHAIN" >/dev/null
+done
+
+# -x: the private key can be used but never exported. -T: the helper may use
+# it without a prompt; a Homebrew upgrade changes the binary, so expect one
+# "Always Allow" prompt after each upgrade.
+security import "$WORK/cert.p12" -k "$KEYCHAIN" -f pkcs12 -P "$P12_PASS" -x -T "$HELPER" >/dev/null
+
+openssl x509 -in "$WORK/cert.pem" -noout -subject -serial -enddate
