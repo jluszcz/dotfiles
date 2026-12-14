@@ -4,6 +4,16 @@
 sso_start_url = {{ onepasswordRead "op://Personal/Amazon AWS SSO/website" }}
 sso_region = {{ $region }}
 sso_account_id = {{ onepasswordRead "op://Personal/Amazon AWS SSO/account" }}
+sso_role_name = ReadOnly
+region = {{ $region }}
+cli_pager =
+
+# Changes, such as `terraform apply`, opt in with `AWS_PROFILE=admin`, so whatever
+# else runs on this machine with a live SSO session can only read.
+[profile admin]
+sso_start_url = {{ onepasswordRead "op://Personal/Amazon AWS SSO/website" }}
+sso_region = {{ $region }}
+sso_account_id = {{ onepasswordRead "op://Personal/Amazon AWS SSO/account" }}
 sso_role_name = AdministratorAccess
 region = {{ $region }}
 cli_pager =
@@ -17,9 +27,13 @@ region = {{ $region }}
 [profile paychecker]
 region = {{ $region }}
 
+# Signs in to the Spoilies account directly rather than through the management
+# account's admin, which keeps OrganizationAccountAccessRole for break-glass only.
 [profile spoilies]
+sso_start_url = {{ onepasswordRead "op://Personal/Amazon AWS SSO/website" }}
+sso_region = {{ $region }}
+sso_account_id = {{ onepasswordRead "op://Personal/Spoilies/account" }}
+sso_role_name = AdministratorAccess
 region = {{ $region }}
-role_arn = arn:aws:iam::{{ onepasswordRead "op://Personal/Spoilies/account" }}:role/OrganizationAccountAccessRole
-source_profile = default
 cli_pager =
 {{- end }}
