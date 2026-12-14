@@ -8,8 +8,10 @@ sso_role_name = ReadOnly
 region = {{ $region }}
 cli_pager =
 
-# Changes, such as `terraform apply`, opt in with `AWS_PROFILE=admin`, so whatever
-# else runs on this machine with a live SSO session can only read.
+# Changes, such as `terraform apply`, opt in with `AWS_PROFILE=admin`, so tools
+# and agents using the default credentials can only read. All three profiles
+# share one SSO token in ~/.aws/sso/cache, and it can mint admin credentials
+# too: what bounds a stolen token is the portal session length, not this split.
 [profile admin]
 sso_start_url = {{ onepasswordRead "op://Personal/Amazon AWS SSO/website" }}
 sso_region = {{ $region }}
