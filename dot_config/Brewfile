@@ -62,6 +62,8 @@ brew "pre-commit"
 brew "qrencode"
 # Perl-powered file rename script with many helpful built-ins
 brew "rename"
+# Manages getting temporary security credentials from IAM Roles Anywhere
+brew "rolesanywhere-credential-helper"
 # Utility that provides fast incremental file transfer
 brew "rsync"
 # Used as a compiler wrapper and avoids compilation when possible
