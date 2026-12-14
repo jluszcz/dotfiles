@@ -24,6 +24,12 @@ any real file or folder sitting where a link would go — chezmoi would otherwis
 
 ## Gotchas
 
+- **This checkout may be chezmoi's live source**: `~/Documents/Programs/dotfiles` is a symlink to
+  `~/.local/share/chezmoi`, so a branch checked out there is what `chezmoi apply` applies and `chezmoi update`
+  pulls. Prepare changes in a worktree (`git worktree add <dir> -b <branch> origin/main`) and leave the source on
+  `main`. To try a template, render it with `chezmoi execute-template` into a scratch file and point the tool at
+  that (e.g. `AWS_CONFIG_FILE`). Writing a target directly makes every later apply warn that it changed since
+  chezmoi last wrote it.
 - **Two copies of the global CLAUDE.md**: `dot_claude/CLAUDE.md` is the source of `~/.claude/CLAUDE.md`, so
   working here would load the same instructions twice. The `claudeMdExcludes` pattern `**/dot_claude/CLAUDE.md`
   in `dot_claude/settings.json` suppresses the source copy; it matches *absolute* paths, so the applied
