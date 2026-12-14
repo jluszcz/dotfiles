@@ -61,7 +61,28 @@ _default_branch() {
     echo "${ref#origin/}"
 }
 
-# Switch to the default branch, pull, and delete the branch you were on
+# Whether everything on branch $1 has landed on $2, however it was merged: as a
+# merge commit, rebased (each commit has a patch-equivalent on $2), or squashed
+# (merging the branch into $2 would change nothing). `git branch -d` only
+# recognises the first, so it refuses branches GitHub squashed or rebased.
+# When it hasn't landed, says which commits are missing.
+_landed() {
+    local branch=$1 base=$2 out tree
+    git merge-base --is-ancestor "$branch" "$base" && return 0
+    out=$(git cherry -v --abbrev "$base" "$branch") || return 1
+    grep -q '^+' <<< "$out" || return 0
+    # A squash is checked by merging rather than by patch-id: a squash commit's
+    # patch no longer matches once $2 has changed lines near the branch's, and a
+    # branch stacked on a squashed parent carries the parent's commits as well.
+    tree=$(git merge-tree --write-tree "$base" "$branch" 2>/dev/null) &&
+        [ "$tree" = "$(git rev-parse "$base^{tree}")" ] && return 0
+    echo "$branch has not landed on $base; these commits have no equivalent there:" >&2
+    grep '^+' <<< "$out" | sed 's/^+/ /' >&2
+    return 1
+}
+
+# Switch to the default branch, pull, and delete the branch you were on once it
+# has landed there
 gmerge() {
     local branch base
     branch=$(git symbolic-ref --short HEAD) || return 1
@@ -69,7 +90,12 @@ gmerge() {
     if [ "$branch" = "$base" ]; then
         return 0
     fi
-    git switch "$base" && git pull && git branch -D "$branch"
+    git switch "$base" && git pull || return 1
+    if ! _landed "$branch" "$base"; then
+        echo "Kept $branch (git branch -D $branch to delete it anyway)" >&2
+        return 1
+    fi
+    git branch -D "$branch"
 }
 
 # The repository's main working tree. Derived from the common git dir, so it
@@ -105,10 +131,11 @@ gct() {
 # this function at parse time.
 unalias grt 2>/dev/null
 
-# Remove a worktree created by gct, along with its branch. With no argument,
-# removes the worktree you are standing in, after confirming.
+# Remove a worktree created by gct, along with its branch, once the branch has
+# landed on origin's default branch. With no argument, removes the worktree you
+# are standing in, after confirming.
 grt() {
-    local branch dir head main reply
+    local branch dir head main reply base
     main=$(_main_worktree) || return 1
     if [ -n "$1" ]; then
         branch=$1
@@ -120,6 +147,16 @@ grt() {
             return 1
         fi
         branch=$(git symbolic-ref --short HEAD) || return 1
+    fi
+    # Checked against origin, since the local default branch is only as fresh as
+    # the main worktree's last pull.
+    git fetch origin || return 1
+    base=$(_default_branch) || return 1
+    if ! _landed "$branch" "origin/$base"; then
+        echo "Kept $dir and $branch (git worktree remove $dir && git branch -D $branch to remove them anyway)" >&2
+        return 1
+    fi
+    if [ -z "$1" ]; then
         printf 'Remove worktree %s and branch %s? [y/N] ' "$dir" "$branch"
         read -r reply
         case "$reply" in
