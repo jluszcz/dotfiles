@@ -1,5 +1,6 @@
 {{- if eq .chezmoi.os "darwin" -}}
 {{- $region := onepasswordRead "op://Personal/Amazon AWS SSO/region" -}}
+{{- $trustAnchor := onepasswordRead "op://Personal/Roles Anywhere CA/trust anchor arn" -}}
 [profile default]
 sso_start_url = {{ onepasswordRead "op://Personal/Amazon AWS SSO/website" }}
 sso_region = {{ $region }}
@@ -20,14 +21,20 @@ sso_role_name = AdministratorAccess
 region = {{ $region }}
 cli_pager =
 
+# The finance apps' backups: one-hour credentials for each app's PutObject-only
+# role, from IAM Roles Anywhere with the keychain certificate that
+# roles-anywhere-cert issues. No static keys exist for these profiles.
 [profile funder]
 region = {{ $region }}
+credential_process = /opt/homebrew/bin/aws_signing_helper credential-process --cert-selector Key=x509Subject,Value=CN=finance-backup --trust-anchor-arn {{ $trustAnchor }} --profile-arn {{ onepasswordRead "op://Personal/funder/profile arn" }} --role-arn {{ onepasswordRead "op://Personal/funder/role arn" }}
 
 [profile mistermanager]
 region = {{ $region }}
+credential_process = /opt/homebrew/bin/aws_signing_helper credential-process --cert-selector Key=x509Subject,Value=CN=finance-backup --trust-anchor-arn {{ $trustAnchor }} --profile-arn {{ onepasswordRead "op://Personal/mistermanager/profile arn" }} --role-arn {{ onepasswordRead "op://Personal/mistermanager/role arn" }}
 
 [profile paychecker]
 region = {{ $region }}
+credential_process = /opt/homebrew/bin/aws_signing_helper credential-process --cert-selector Key=x509Subject,Value=CN=finance-backup --trust-anchor-arn {{ $trustAnchor }} --profile-arn {{ onepasswordRead "op://Personal/paychecker/profile arn" }} --role-arn {{ onepasswordRead "op://Personal/paychecker/role arn" }}
 
 # Signs in to the Spoilies account directly rather than through the management
 # account's admin, which keeps OrganizationAccountAccessRole for break-glass only.

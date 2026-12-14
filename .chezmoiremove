@@ -1,0 +1,2 @@
+# Held only the finance apps' static keys, which their profiles no longer use.
+.aws/credentials
