@@ -54,6 +54,11 @@ if [ -d "$HOME/Dropbox" ] && [ -f "$HOME/.obsidian/Daily Template.md" ]; then
 fi
 
 # Symlink .env files into their projects
+if [ -d "$HOME/Documents/Programs/AmazonWebServices" ]; then
+    rm -f "$HOME/Documents/Programs/AmazonWebServices/.envrc"
+    ln -svfh "$HOME/.config/envrc/amazonwebservices" "$HOME/Documents/Programs/AmazonWebServices/.envrc"
+fi
+
 if [ -d "$HOME/Documents/Programs/EndTimes" ]; then
     rm -f "$HOME/Documents/Programs/EndTimes/.dev.vars"
     ln -svfh "$HOME/.config/envrc/endtimes" "$HOME/Documents/Programs/EndTimes/.dev.vars"
