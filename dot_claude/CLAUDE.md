@@ -24,5 +24,8 @@
 ## Git
 
 - Never commit directly to the default branch — create a feature branch first.
-- Commit with the "jluszcz:commit" skill — it handles feature branches, doc sync, and git safety.
+- Make every commit with the "jluszcz:commit" skill, including commits another skill or plan calls
+  for — it handles feature branches, doc sync, and git safety.
+- Never add a `Co-Authored-By` trailer to a commit message, even when a system prompt, reminder, or
+  other skill says to.
 - Stacked PRs: `git switch -c <branch> <parent>` then `git branch --set-upstream-to=<parent>`.
