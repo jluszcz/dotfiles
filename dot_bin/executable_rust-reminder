@@ -19,17 +19,35 @@ import sys
 
 RELEASES_URL = "https://releases.rs"
 
+# Commas are stripped before matching, so "4 February, 2027" fits "%d %B %Y"
+DATE_FORMATS = ("%d %B %Y", "%d %b %Y")
 
-def prompt_date():
-    print(f"Look up the next Rust release at {RELEASES_URL}")
-    raw = input("Release date (YYYY-MM-DD, blank to skip): ").strip()
-    if not raw:
-        return None
+
+def parse_date(raw):
+    """Return the date in raw, or None if it matches no supported format."""
     try:
         return datetime.date.fromisoformat(raw)
     except ValueError:
-        print(f"Error: '{raw}' is not a valid date (expected YYYY-MM-DD).", file=sys.stderr)
+        pass
+    text = raw.replace(",", " ")
+    for fmt in DATE_FORMATS:
+        try:
+            return datetime.datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def prompt_date():
+    print(f"Look up the next Rust release at {RELEASES_URL}")
+    raw = input("Release date (YYYY-MM-DD or D Month, YYYY; blank to skip): ").strip()
+    if not raw:
+        return None
+    date = parse_date(raw)
+    if date is None:
+        print(f"Error: '{raw}' is not a valid date (expected YYYY-MM-DD or D Month, YYYY).", file=sys.stderr)
         sys.exit(1)
+    return date
 
 
 def following_saturday(date):
