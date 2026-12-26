@@ -14,7 +14,8 @@
 - On my Macs, `sed` typed directly in the Bash tool is GNU sed (a zsh alias for `gsed`), so write
   `sed -i 's/a/b/' file`, not the BSD form `sed -i '' 's/a/b/' file`. Aliases don't reach scripts,
   `xargs`, or `find -exec`, which get BSD sed: call `gsed` there, except in a script that also runs
-  elsewhere (CI, Linux, the NAS), where `gsed` may not exist: keep its `sed` portable.
+  elsewhere (CI, Linux, the NAS), where `gsed` may not exist: use
+  `sed -i.bak 's/a/b/' file && rm file.bak`, which works in both.
 
 ## Docs
 
