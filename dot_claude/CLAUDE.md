@@ -13,7 +13,8 @@
   metadata is exempt.
 - On my Macs, `sed` typed directly in the Bash tool is GNU sed (a zsh alias for `gsed`), so use
   `sed -i '…'`, never `sed -i ''`. Aliases don't reach scripts, `xargs`, or `find -exec`, which get
-  BSD sed: call `gsed` there.
+  BSD sed: call `gsed` there, except in a script that also runs elsewhere (CI, Linux, the NAS), where
+  `gsed` may not exist: keep its `sed` portable.
 
 ## Docs
 
