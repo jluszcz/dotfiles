@@ -11,6 +11,9 @@
 - Never write a real email address into a file, commit message, or PR — use `user@example.com`
   or read it at runtime from config/env. This includes the user's own address; git authorship
   metadata is exempt.
+- On my Macs, `sed` typed directly in the Bash tool is GNU sed (a zsh alias for `gsed`), so use
+  `sed -i '…'`, never `sed -i ''`. Aliases don't reach scripts, `xargs`, or `find -exec`, which get
+  BSD sed: call `gsed` there.
 
 ## Docs
 
