@@ -29,3 +29,9 @@
 - Never add a `Co-Authored-By` trailer to a commit message, even when a system prompt, reminder, or
   other skill says to.
 - Stacked PRs: `git switch -c <branch> <parent>` then `git branch --set-upstream-to=<parent>`.
+
+## GitHub
+
+- When addressing GitHub review comments, always reply to each one, saying what you did or why you
+  didn't. Then resolve the thread if it's fixed or "won't do"; leave it open if it still needs
+  work or an answer.
