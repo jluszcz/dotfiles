@@ -1,5 +1,8 @@
 export MM_WORKBOOK="$HOME/Dropbox/Money/Money.xlsx"
 # Account codes: current account, then the Savings sheet's goals and buckets blocks
-export MM_ACCOUNTS="{{ onepasswordRead "op://Personal/MisterManager/workbook accounts" }}"
-# Fail the workbook tests rather than skip them
-export MM_REQUIRE_WORKBOOK=1
+export MM_ACCOUNTS='{{ onepasswordRead "op://Personal/MisterManager/workbook accounts" }}'
+# Fail the workbook tests rather than skip them. Tests the folder, not the file, so
+# a missing workbook still fails and only a Mac without Dropbox skips.
+if [ -d "$HOME/Dropbox/Money" ]; then
+    export MM_REQUIRE_WORKBOOK=1
+fi
