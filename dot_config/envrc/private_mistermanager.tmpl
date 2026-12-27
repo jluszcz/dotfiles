@@ -1,0 +1,5 @@
+export MM_WORKBOOK="$HOME/Dropbox/Money/Money.xlsx"
+# Account codes: current account, then the Savings sheet's goals and buckets blocks
+export MM_ACCOUNTS="{{ onepasswordRead "op://Personal/MisterManager/workbook accounts" }}"
+# Fail the workbook tests rather than skip them
+export MM_REQUIRE_WORKBOOK=1
