@@ -79,6 +79,13 @@ if [ -d "$HOME/Documents/Programs/mbtalerts" ]; then
     ln -svfh "$HOME/.config/envrc/mbtalerts" "$HOME/Documents/Programs/mbtalerts/.envrc"
 fi
 
+if [ -d "$HOME/Documents/Programs/MisterManager" ]; then
+    # A regular file here holds local settings, not a stale link, so leave it alone
+    if [ ! -e "$HOME/Documents/Programs/MisterManager/.envrc" ] || [ -L "$HOME/Documents/Programs/MisterManager/.envrc" ]; then
+        ln -svfh "$HOME/.config/envrc/mistermanager" "$HOME/Documents/Programs/MisterManager/.envrc"
+    fi
+fi
+
 if [ -d "$HOME/Documents/Programs/plexport" ]; then
     rm -f "$HOME/Documents/Programs/plexport/.envrc"
     ln -svfh "$HOME/.config/envrc/plexport" "$HOME/Documents/Programs/plexport/.envrc"
