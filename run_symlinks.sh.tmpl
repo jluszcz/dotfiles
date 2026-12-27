@@ -3,47 +3,46 @@
 set -eu
 
 {{- if eq .chezmoi.os "darwin" }}
+# link <target> <path>: a real file at <path> may hold the only copy of local
+# settings or data, so it is reported and left alone rather than replaced
+link() {
+    if [ -e "$2" ] && [ ! -L "$2" ]; then
+        echo "run_symlinks: $2 exists and is not a symlink; remove it and re-apply to link it to $1" >&2
+        return
+    fi
+    ln -svfh "$1" "$2"
+}
+
 # Symlink preferences into the right places
 SUBLIME_PREFS_DIR="$HOME/Library/Application Support/Sublime Text/Packages/User"
 if [ -d "${SUBLIME_PREFS_DIR}" ]; then
-    rm -f "${SUBLIME_PREFS_DIR}/Preferences.sublime-settings"
-    ln -svfh "$HOME/.config/Sublime.json" "${SUBLIME_PREFS_DIR}/Preferences.sublime-settings"
+    link "$HOME/.config/Sublime.json" "${SUBLIME_PREFS_DIR}/Preferences.sublime-settings"
 fi
 
 VSCODE_PREFS_DIR="$HOME/Library/Application Support/Code/User"
 if [ -d "${VSCODE_PREFS_DIR}" ]; then
-    rm -f "${VSCODE_PREFS_DIR}/settings.json"
-    ln -svfh "$HOME/.config/VSCode.json" "${VSCODE_PREFS_DIR}/settings.json"
+    link "$HOME/.config/VSCode.json" "${VSCODE_PREFS_DIR}/settings.json"
 fi
 
 # Symlink MisterManager's database out of Dropbox
 if [ -f "$HOME/Dropbox/Money/money.db" ]; then
     MISTERMANAGER_DIR="$HOME/.local/share/mistermanager"
-    # A regular file here is a local database, not a stale link, so leave it alone
-    if [ ! -e "${MISTERMANAGER_DIR}/money.db" ] || [ -L "${MISTERMANAGER_DIR}/money.db" ]; then
-        mkdir -p "${MISTERMANAGER_DIR}"
-        ln -svfh "$HOME/Dropbox/Money/money.db" "${MISTERMANAGER_DIR}/money.db"
-    fi
+    mkdir -p "${MISTERMANAGER_DIR}"
+    link "$HOME/Dropbox/Money/money.db" "${MISTERMANAGER_DIR}/money.db"
 fi
 
 # Symlink Paychecker's database out of Dropbox
 if [ -f "$HOME/Dropbox/Money/paychecks.db" ]; then
     PAYCHECKER_DIR="$HOME/.local/share/paychecker"
-    # A regular file here is a local database, not a stale link, so leave it alone
-    if [ ! -e "${PAYCHECKER_DIR}/paychecks.db" ] || [ -L "${PAYCHECKER_DIR}/paychecks.db" ]; then
-        mkdir -p "${PAYCHECKER_DIR}"
-        ln -svfh "$HOME/Dropbox/Money/paychecks.db" "${PAYCHECKER_DIR}/paychecks.db"
-    fi
+    mkdir -p "${PAYCHECKER_DIR}"
+    link "$HOME/Dropbox/Money/paychecks.db" "${PAYCHECKER_DIR}/paychecks.db"
 fi
 
 # Symlink Funder's database out of Dropbox
 if [ -f "$HOME/Dropbox/Money/funder.db" ]; then
     FUNDER_DIR="$HOME/.local/share/funder"
-    # A regular file here is a local database, not a stale link, so leave it alone
-    if [ ! -e "${FUNDER_DIR}/funder.db" ] || [ -L "${FUNDER_DIR}/funder.db" ]; then
-        mkdir -p "${FUNDER_DIR}"
-        ln -svfh "$HOME/Dropbox/Money/funder.db" "${FUNDER_DIR}/funder.db"
-    fi
+    mkdir -p "${FUNDER_DIR}"
+    link "$HOME/Dropbox/Money/funder.db" "${FUNDER_DIR}/funder.db"
 fi
 
 # Copy Obsidian files into ~/Dropbox
@@ -55,55 +54,43 @@ fi
 
 # Symlink .env files into their projects
 if [ -d "$HOME/Documents/Programs/AmazonWebServices" ]; then
-    rm -f "$HOME/Documents/Programs/AmazonWebServices/.envrc"
-    ln -svfh "$HOME/.config/envrc/amazonwebservices" "$HOME/Documents/Programs/AmazonWebServices/.envrc"
+    link "$HOME/.config/envrc/amazonwebservices" "$HOME/Documents/Programs/AmazonWebServices/.envrc"
 fi
 
 if [ -d "$HOME/Documents/Programs/EndTimes" ]; then
-    rm -f "$HOME/Documents/Programs/EndTimes/.dev.vars"
-    ln -svfh "$HOME/.config/envrc/endtimes" "$HOME/Documents/Programs/EndTimes/.dev.vars"
+    link "$HOME/.config/envrc/endtimes" "$HOME/Documents/Programs/EndTimes/.dev.vars"
 fi
 
 if [ -d "$HOME/Documents/Programs/JakeSky-rs" ]; then
-    rm -f "$HOME/Documents/Programs/JakeSky-rs/.envrc"
-    ln -svfh "$HOME/.config/envrc/jakesky" "$HOME/Documents/Programs/JakeSky-rs/.envrc"
+    link "$HOME/.config/envrc/jakesky" "$HOME/Documents/Programs/JakeSky-rs/.envrc"
 fi
 
 if [ -d "$HOME/Documents/Programs/LottoCheck" ]; then
-    rm -f "$HOME/Documents/Programs/LottoCheck/.dev.vars"
-    ln -svfh "$HOME/.config/envrc/lottocheck" "$HOME/Documents/Programs/LottoCheck/.dev.vars"
+    link "$HOME/.config/envrc/lottocheck" "$HOME/Documents/Programs/LottoCheck/.dev.vars"
 fi
 
 if [ -d "$HOME/Documents/Programs/mbtalerts" ]; then
-    rm -f "$HOME/Documents/Programs/mbtalerts/.envrc"
-    ln -svfh "$HOME/.config/envrc/mbtalerts" "$HOME/Documents/Programs/mbtalerts/.envrc"
+    link "$HOME/.config/envrc/mbtalerts" "$HOME/Documents/Programs/mbtalerts/.envrc"
 fi
 
 if [ -d "$HOME/Documents/Programs/MisterManager" ]; then
-    # A regular file here holds local settings, not a stale link, so leave it alone
-    if [ ! -e "$HOME/Documents/Programs/MisterManager/.envrc" ] || [ -L "$HOME/Documents/Programs/MisterManager/.envrc" ]; then
-        ln -svfh "$HOME/.config/envrc/mistermanager" "$HOME/Documents/Programs/MisterManager/.envrc"
-    fi
+    link "$HOME/.config/envrc/mistermanager" "$HOME/Documents/Programs/MisterManager/.envrc"
 fi
 
 if [ -d "$HOME/Documents/Programs/plexport" ]; then
-    rm -f "$HOME/Documents/Programs/plexport/.envrc"
-    ln -svfh "$HOME/.config/envrc/plexport" "$HOME/Documents/Programs/plexport/.envrc"
+    link "$HOME/.config/envrc/plexport" "$HOME/Documents/Programs/plexport/.envrc"
 fi
 
 if [ -d "$HOME/Documents/Programs/TvTalk" ]; then
-    rm -f "$HOME/Documents/Programs/TvTalk/.dev.vars"
-    ln -svfh "$HOME/.config/envrc/tvtalk" "$HOME/Documents/Programs/TvTalk/.dev.vars"
+    link "$HOME/.config/envrc/tvtalk" "$HOME/Documents/Programs/TvTalk/.dev.vars"
 fi
 
 if [ -d "$HOME/Documents/Programs/Seen" ]; then
-    rm -f "$HOME/Documents/Programs/Seen/.env"
-    ln -svfh "$HOME/.config/envrc/seen" "$HOME/Documents/Programs/Seen/.env"
+    link "$HOME/.config/envrc/seen" "$HOME/Documents/Programs/Seen/.env"
 fi
 
 if [ -d "$HOME/Documents/Programs/Spoilies" ]; then
-    rm -f "$HOME/Documents/Programs/Spoilies/.envrc"
-    ln -svfh "$HOME/.config/envrc/spoilies" "$HOME/Documents/Programs/Spoilies/.envrc"
+    link "$HOME/.config/envrc/spoilies" "$HOME/Documents/Programs/Spoilies/.envrc"
 fi
 # End .env files
 
@@ -112,11 +99,9 @@ LOL_GENERATOR_DIR="$HOME/Documents/Programs/ListOfLists-rs/buckets/generator"
 if [ -d "$HOME/Documents/Programs/ListOfLists-rs" ]; then
     mkdir -p "${LOL_GENERATOR_DIR}"
     LOL_TEMPLATE="${LOL_GENERATOR_DIR}/index.template"
-    # A regular file here is a local template, not a stale link, so leave it alone
-    if [ -f "$HOME/Documents/Programs/ListOfLists-rs/index.template" ] \
-        && { [ ! -e "${LOL_TEMPLATE}" ] || [ -L "${LOL_TEMPLATE}" ]; }; then
+    if [ -f "$HOME/Documents/Programs/ListOfLists-rs/index.template" ]; then
         # Relative, so the link survives the clone moving
-        ln -svfh ../../index.template "${LOL_TEMPLATE}"
+        link ../../index.template "${LOL_TEMPLATE}"
     fi
 
     for LOL_LIST in burgerl.ist:BurgerList/burgerlist.json \
@@ -124,9 +109,8 @@ if [ -d "$HOME/Documents/Programs/ListOfLists-rs" ]; then
                     starl.ist:StarList/starlist.json; do
         LOL_LINK="${LOL_GENERATOR_DIR}/${LOL_LIST%%:*}.json"
         LOL_TARGET="$HOME/Documents/${LOL_LIST#*:}"
-        # A regular file here is a local copy of the list, not a stale link, so leave it alone
-        if [ -f "${LOL_TARGET}" ] && { [ ! -e "${LOL_LINK}" ] || [ -L "${LOL_LINK}" ]; }; then
-            ln -svfh "${LOL_TARGET}" "${LOL_LINK}"
+        if [ -f "${LOL_TARGET}" ]; then
+            link "${LOL_TARGET}" "${LOL_LINK}"
         fi
     done
 fi
