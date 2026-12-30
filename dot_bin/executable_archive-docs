@@ -8,7 +8,8 @@ usage() {
     echo "originals. The year defaults to this year in December, otherwise last year."
     echo ""
     echo "  paystubs   PDFs in Money/Pay Stubs whose names start with the year"
-    echo "  hsa        Every file in Money/HSA/Reimbursed; the year is when they were reimbursed"
+    echo "  hsa        Files in Money/HSA/Reimbursed, except any dated after the year; the year is when"
+    echo "             they were reimbursed"
 }
 
 die() {
@@ -68,7 +69,8 @@ cd "$source_dir" 2>/dev/null || die "can't open ${source_dir}"
 
 # Pay stubs go by the year in the filename because a January stub can be saved in late December.
 # HSA receipts are archived by the year they were reimbursed, which can be years after the date in
-# the filename, so everything in the folder is taken.
+# the filename, so everything in the folder is taken except receipts dated after that year, which
+# can't have been reimbursed in it.
 files=()
 left_alone=()
 shopt -s nullglob nocasematch
@@ -80,8 +82,11 @@ for file in *; do
             [[ "$file" != "$year"* ]] || wanted=true
             ;;
         hsa)
-            [[ "$file" != *.tar.gz ]] || continue
+            [[ ! "$file" =~ ^[0-9]{4}\.tar\.gz$ ]] || continue
             wanted=true
+            if [[ "$file" =~ ^([0-9]{4})[0-9]{4} ]] && ((10#${BASH_REMATCH[1]} > 10#$year)); then
+                wanted=false
+            fi
             ;;
     esac
     if $wanted && [ -f "$file" ]; then
