@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo "Usage: archive-paystubs [year]"
+    echo ""
+    echo "Archive a year's pay stub PDFs into Archive/<year>.tar.gz, then offer to delete the"
+    echo "originals. The year defaults to this year in December, otherwise last year."
+}
+
+die() {
+    echo "archive-paystubs: $1" >&2
+    exit 1
+}
+
+confirm() {
+    local reply=""
+    read -r -p "$1 [y/N] " reply || true
+    [[ "$reply" =~ ^[Yy]$ ]]
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+if [ $# -gt 1 ]; then
+    usage >&2
+    exit 1
+fi
+
+if [ $# -eq 1 ]; then
+    year=$1
+elif [ "$(date +%m)" = "12" ]; then
+    year=$(date +%Y)
+else
+    year=$(($(date +%Y) - 1))
+fi
+[[ "$year" =~ ^[0-9]{4}$ ]] || die "invalid year: ${year}"
+
+stubs_dir="${HOME}/Library/CloudStorage/Dropbox/Money/Pay Stubs"
+archive="${stubs_dir}/Archive/${year}.tar.gz"
+
+cd "$stubs_dir" 2>/dev/null || die "can't open ${stubs_dir}"
+[ -d Archive ] || die "no Archive folder in ${stubs_dir}"
+[ ! -e "$archive" ] || die "${archive} already exists"
+
+# The year comes from the filename because a January stub can be saved in late December.
+shopt -s nullglob nocaseglob
+files=("$year"*.pdf)
+all_pdfs=(*.pdf)
+shopt -u nullglob nocaseglob
+
+[ ${#files[@]} -gt 0 ] || die "no ${year} PDFs in ${stubs_dir}"
+
+echo "Files to archive into ${archive}:"
+printf '  %s\n' "${files[@]}"
+
+if [ ${#all_pdfs[@]} -gt ${#files[@]} ]; then
+    echo ""
+    echo "Not from ${year}, so left alone:"
+    for file in "${all_pdfs[@]}"; do
+        [[ "$file" == "$year"* ]] || printf '  %s\n' "$file"
+    done
+fi
+
+echo ""
+if ! confirm "Archive ${#files[@]} files?"; then
+    echo "Nothing changed"
+    exit 0
+fi
+
+umask 077
+work_dir=$(mktemp -d)
+trap 'rm -rf "$work_dir"' EXIT
+
+# Without COPYFILE_DISABLE, macOS tar adds a "._" metadata file beside each PDF.
+COPYFILE_DISABLE=1 tar -czf "${work_dir}/archive.tar.gz" "${files[@]}"
+
+mkdir "${work_dir}/check"
+tar -xzf "${work_dir}/archive.tar.gz" -C "${work_dir}/check"
+for file in "${files[@]}"; do
+    cmp -s "$file" "${work_dir}/check/${file}" || die "${file} doesn't match its archived copy; nothing changed"
+done
+
+mv "${work_dir}/archive.tar.gz" "$archive"
+echo "Created and verified ${archive}"
+
+echo ""
+if confirm "Delete ${#files[@]} originals?"; then
+    rm -f "${files[@]}"
+    echo "Deleted ${#files[@]} originals"
+fi
