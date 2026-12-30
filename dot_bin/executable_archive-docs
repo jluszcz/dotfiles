@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo "Usage: archive-docs <paystubs|hsa> [year]"
+    echo ""
+    echo "Archive a year's documents from Dropbox into <year>.tar.gz, then offer to delete the"
+    echo "originals. The year defaults to this year in December, otherwise last year."
+    echo ""
+    echo "  paystubs   PDFs in Money/Pay Stubs whose names start with the year"
+    echo "  hsa        Every file in Money/HSA/Reimbursed; the year is when they were reimbursed"
+}
+
+die() {
+    echo "archive-docs: $1" >&2
+    exit 1
+}
+
+confirm() {
+    local reply=""
+    read -r -p "$1 [y/N] " reply || true
+    [[ "$reply" =~ ^[Yy]$ ]]
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+    usage >&2
+    exit 1
+fi
+
+kind=$1
+money_dir="${HOME}/Library/CloudStorage/Dropbox/Money"
+case "$kind" in
+    paystubs)
+        source_dir="${money_dir}/Pay Stubs"
+        archive_dir="${source_dir}/Archive"
+        ;;
+    hsa)
+        source_dir="${money_dir}/HSA/Reimbursed"
+        archive_dir=$source_dir
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
+
+if [ $# -eq 2 ]; then
+    year=$2
+elif [ "$(date +%m)" = "12" ]; then
+    year=$(date +%Y)
+else
+    year=$(($(date +%Y) - 1))
+fi
+[[ "$year" =~ ^[0-9]{4}$ ]] || die "invalid year: ${year}"
+
+archive="${archive_dir}/${year}.tar.gz"
+
+cd "$source_dir" 2>/dev/null || die "can't open ${source_dir}"
+[ -d "$archive_dir" ] || die "no folder at ${archive_dir}"
+[ ! -e "$archive" ] || die "${archive} already exists"
+
+# Pay stubs go by the year in the filename because a January stub can be saved in late December.
+# HSA receipts are archived by the year they were reimbursed, which can be years after the date in
+# the filename, so everything in the folder is taken.
+files=()
+left_alone=()
+shopt -s nullglob nocasematch
+for file in *; do
+    case "$kind" in
+        paystubs)
+            [[ "$file" == *.pdf ]] || continue
+            wanted=false
+            [[ "$file" != "$year"* ]] || wanted=true
+            ;;
+        hsa)
+            [[ "$file" != *.tar.gz ]] || continue
+            wanted=true
+            ;;
+    esac
+    if $wanted && [ -f "$file" ]; then
+        files+=("$file")
+    else
+        left_alone+=("$file")
+    fi
+done
+shopt -u nullglob nocasematch
+
+[ ${#files[@]} -gt 0 ] || die "nothing to archive for ${year} in ${source_dir}"
+
+echo "Files to archive into ${archive}:"
+for file in "${files[@]}"; do
+    note=""
+    [[ "$file" == "$year"* ]] || note="  <- not dated ${year}"
+    printf '  %s%s\n' "$file" "$note"
+done
+
+if [ ${#left_alone[@]} -gt 0 ]; then
+    echo ""
+    echo "Left alone:"
+    printf '  %s\n' "${left_alone[@]}"
+fi
+
+echo ""
+if ! confirm "Archive ${#files[@]} files?"; then
+    echo "Nothing changed"
+    exit 0
+fi
+
+umask 077
+work_dir=$(mktemp -d)
+trap 'rm -rf "$work_dir"' EXIT
+
+# Without COPYFILE_DISABLE, macOS tar adds a "._" metadata file beside each document.
+# The "./" prefix stops it reading a name that starts with "@" or "-C" as an instruction, even after "--".
+COPYFILE_DISABLE=1 tar -czf "${work_dir}/archive.tar.gz" -- "${files[@]/#/./}"
+
+mkdir "${work_dir}/check"
+tar -xzf "${work_dir}/archive.tar.gz" -C "${work_dir}/check"
+for file in "${files[@]}"; do
+    cmp -s "./${file}" "${work_dir}/check/${file}" || die "${file} doesn't match its archived copy; nothing changed"
+done
+
+mv "${work_dir}/archive.tar.gz" "$archive"
+echo "Created and verified ${archive}"
+
+echo ""
+if confirm "Delete ${#files[@]} originals?"; then
+    rm -f -- "${files[@]}"
+    echo "Deleted ${#files[@]} originals"
+elif [ "$kind" = "hsa" ]; then
+    echo "Originals kept. Move them out of ${source_dir} before archiving another year, or they'll"
+    echo "be archived again under that year."
+fi
