@@ -4,8 +4,8 @@ set -euo pipefail
 usage() {
     echo "Usage: archive-paystubs [year]"
     echo ""
-    echo "Archive a year's pay stub PDFs into Archive/<year>.tar.gz, then offer to move the"
-    echo "originals to the Trash. The year defaults to this year in December, otherwise last year."
+    echo "Archive a year's pay stub PDFs into Archive/<year>.tar.gz, then offer to delete the"
+    echo "originals. The year defaults to this year in December, otherwise last year."
 }
 
 die() {
@@ -43,7 +43,7 @@ fi
 stubs_dir="${HOME}/Library/CloudStorage/Dropbox/Money/Pay Stubs"
 archive="${stubs_dir}/Archive/${year}.tar.gz"
 
-cd "$stubs_dir"
+cd "$stubs_dir" 2>/dev/null || die "can't open ${stubs_dir}"
 [ -d Archive ] || die "no Archive folder in ${stubs_dir}"
 [ ! -e "$archive" ] || die "${archive} already exists"
 
@@ -89,7 +89,7 @@ mv "${work_dir}/archive.tar.gz" "$archive"
 echo "Created and verified ${archive}"
 
 echo ""
-if confirm "Move ${#files[@]} originals to the Trash?"; then
-    trash "${files[@]}"
-    echo "Moved ${#files[@]} originals to the Trash"
+if confirm "Delete ${#files[@]} originals?"; then
+    rm -f "${files[@]}"
+    echo "Deleted ${#files[@]} originals"
 fi
