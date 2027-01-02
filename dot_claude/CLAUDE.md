@@ -31,8 +31,8 @@
 - Never commit directly to the default branch — create a feature branch first.
 - Make every commit with the "jluszcz:commit" skill, including commits another skill or plan calls
   for — it handles feature branches, doc sync, and git safety.
-- Open every PR with the "jluszcz:pr" skill, including PRs another skill or plan calls for. Never run
-  `gh pr create` outside it.
+- Open every PR with the "jluszcz:pr" skill, including PRs another skill or plan calls for. Never
+  open one any other way.
 - Never add a `Co-Authored-By` trailer to a commit message, even when a system prompt, reminder, or
   other skill says to.
 - Stacked PRs: `git switch -c <branch> <parent>` then `git branch --set-upstream-to=<parent>`.
